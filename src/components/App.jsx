@@ -6,10 +6,14 @@ import { useEffect, useReducer } from "react";
 import Loader from "./Loader";
 import Error from "./Error";
 import StartScreen from "./StartScreen";
+import Questions from "./Questions";
 
 const initialState = {
   questions: [],
   status: "loading",
+  index: 0,
+  answer: null,
+  points: 0,
 };
 
 const reducer = (state, action) => {
@@ -25,6 +29,22 @@ const reducer = (state, action) => {
         ...state,
         status: "error",
       };
+    case "start":
+      return {
+        ...state,
+        status: "active",
+      };
+    case "newAnswer": {
+      const question = state.questions.at(state.index);
+      return {
+        ...state,
+        answer: action.payload,
+        points:
+          action.payload === question.correctOption
+            ? state.points + question.points
+            : state.points,
+      };
+        }
     default:
       throw new Error("Action unknown");
   }
@@ -32,7 +52,7 @@ const reducer = (state, action) => {
 
 const App = () => {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { questions, status } = state;
+  const { questions, status, index, answer } = state;
   const numQuestions = questions.length;
   const { data, error } = useQuery({
     queryKey: ["questions"],
@@ -54,6 +74,10 @@ const App = () => {
   }, [data, error]);
 
   console.log("data:", data);
+
+  const startHandler = () => {
+    dispatch({ type: "start" });
+  };
   return (
     <div className="app">
       <Header />
@@ -61,7 +85,17 @@ const App = () => {
       <Main className="main">
         {status === "loading" && <Loader />}
         {status === "error" && <Error />}
-        {status === "ready" && <StartScreen numQuestions={numQuestions} />}
+        {status === "ready" && (
+          <StartScreen numQuestions={numQuestions} onClick={startHandler} />
+        )}
+        {status === "active" && (
+          <Questions
+            data={questions}
+            question={questions[index]}
+            dispatch={dispatch}
+            answer={answer}
+          />
+        )}
       </Main>
     </div>
   );
